@@ -16,7 +16,7 @@ app.add_middleware(
         "http://localhost:5173",
         "http://127.0.0.1:3000",
         "http://localhost:3000",
-        "https://health-os-tau-five.vercel.app",
+        "https://health-8ryr6ug6i-late-rebel.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
