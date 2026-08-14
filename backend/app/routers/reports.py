@@ -49,6 +49,10 @@ def upload_report(
     try:
         result = analyze_report(file_path)
     except Exception as exc:
+        print("REPORT ANALYSIS ERROR:", repr(exc))
+        import traceback
+        traceback.print_exc()
+
         report.status = "failed"
         report.summary = "Report analysis failed. Please try uploading the file again."
         db.commit()

@@ -1,5 +1,6 @@
 from __future__ import annotations
 from google import genai
+from langchain.tools import tool
 import json
 import mimetypes
 import re
@@ -10,7 +11,7 @@ from pathlib import Path
 from typing import Any
 from urllib import error, request
 
-from langchain.tools import tool
+
 from sqlalchemy.orm import Session
 
 from app.cache import ai_cache, report_analysis_cache
@@ -152,7 +153,7 @@ def generate_health_summary(db: Session, user_id: uuid.UUID) -> None:
         .all()
     )
 
-    ai_result = _generate_summary_with_fireworks(profile, entries)
+    ai_result = _generate_summary_with_gemini(profile, entries)
     if ai_result:
         health_score, insights = ai_result
     else:
@@ -203,7 +204,7 @@ def generate_chat_reply(
         report = db.query(Report).filter_by(id=report_id, user_id=user_id).first()
 
     db.add(ChatMessage(user_id=user_id, role="user", content=message))
-    reply = _chat_with_fireworks(
+    reply = _chat_with_gemini(
         message, history, profile, entries, report, current_user.username
     )
     if not reply:
@@ -234,10 +235,10 @@ def get_user_medical_history(
         return [_entry_dict(e) for e in entries]
 
 
-def _generate_summary_with_fireworks(
+def _generate_summary_with_gemini(
     profile: HealthProfile | None, entries: list[MedicalEntry]
 ) -> tuple[int, list[dict[str, str]]] | None:
-    if not settings.fireworks_api_key:
+    if not settings.gemini_api_key:
         print("SUMMARY: no api key")
         return None
 
@@ -262,7 +263,7 @@ def _generate_summary_with_fireworks(
         "]}\n\n"
         f"Context JSON:\n{json.dumps(context, default=str)}"
     )
-    content = _fireworks_chat(prompt, max_tokens=500)
+    content = _gemini_chat(prompt, max_tokens=500)
     if not content:
         print("SUMMARY: content was empty/None")
         return None
@@ -385,24 +386,8 @@ def _gemini_chat(prompt: str, max_tokens: int) -> str | None:
 
     return None
 
-def _analyze_report_with_fireworks(text: str) -> dict[str, Any] | None:
-    if not settings.fireworks_api_key:
-        return None
 
-    prompt = (
-        "Extract health report values from this text. Return JSON only with keys "
-        "summary, risk_level, flagged_values. risk_level must be normal, advice, "
-        "or urgent. flagged_values items need term, value, unit, status. Use "
-        "snake_case terms and keep values as strings.\n\n"
-        f"Report text:\n{text[:8000]}"
-    )
-    content = _fireworks_chat(prompt, max_tokens=650)
-    if not content:
-        return None
-    return _json_from_text(content)
-
-
-def _chat_with_fireworks(
+def _chat_with_gemini(
     message: str,
     history: list[ChatMessage],
     profile: HealthProfile | None,
@@ -410,7 +395,7 @@ def _chat_with_fireworks(
     report: Report | None,
     user_name: str | None = None,
 ) -> str | None:
-    if not settings.fireworks_api_key:
+    if not settings.gemini_api_key:
         return None
 
     context = {
@@ -433,50 +418,41 @@ def _chat_with_fireworks(
         f"Context JSON:\n{json.dumps(context, default=str)}\n\n"
         f"User message: {message}"
     )
-    return _fireworks_chat(prompt, max_tokens=500)
+    return _gemini_chat(prompt, max_tokens=500)
+def _gemini_chat(prompt: str, max_tokens: int) -> str | None:
+    if not settings.gemini_api_key:
+        print("GEMINI: no API key")
+        return None
 
-
-def _fireworks_chat(prompt: str, max_tokens: int) -> str | None:
     cache_key = (
-        "fireworks",
-        settings.fireworks_model,
+        "gemini",
+        "gemini-3.5-flash",
         max_tokens,
         sha256(prompt.encode("utf-8")).hexdigest(),
     )
+
     cached = ai_cache.get(cache_key)
     if cached is not None:
         return cached
 
-    payload = {
-        "model": settings.fireworks_model,
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": 0.2,
-        "max_tokens": max_tokens,
-    }
-    data = json.dumps(payload).encode("utf-8")
-    req = request.Request(
-        "https://api.fireworks.ai/inference/v1/chat/completions",
-        data=data,
-        method="POST",
-        headers={
-            "Authorization": f"Bearer {settings.fireworks_api_key}",
-            "Content-Type": "application/json",
-        },
-    )
     try:
-        with request.urlopen(req, timeout=20) as response:
-            body = json.loads(response.read().decode("utf-8"))
-    except (OSError, error.URLError, json.JSONDecodeError):
-        return None
+        client = genai.Client(api_key=settings.gemini_api_key)
 
-    choices = body.get("choices") or []
-    if not choices:
-        return None
-    content = choices[0].get("message", {}).get("content")
-    if content:
-        ai_cache.set(cache_key, content)
-    return content
+        response = client.models.generate_content(
+            model="gemini-3.5-flash",
+            contents=prompt,
+        )
 
+        content = response.text
+
+        if content:
+            ai_cache.set(cache_key, content)
+
+        return content
+
+    except Exception as exc:
+        print("GEMINI ERROR:", exc)
+        return None
 
 def _json_from_text(text: str) -> dict[str, Any] | None:
     text = text.strip()
