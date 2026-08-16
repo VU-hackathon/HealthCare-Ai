@@ -10,6 +10,8 @@ import Upload from "./pages/Upload";
 import Reports from "./pages/Reports";
 import ReportResults from "./pages/ReportResults";
 import Chat from "./pages/Chat";
+import Triage from "./pages/Triage";
+import DrugInteractions from "./pages/DrugInteractions";
 
 function RootRedirect() {
   const { user, loading } = useAuth();
@@ -25,6 +27,22 @@ export default function App() {
           <Route path="/" element={<RootRedirect />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
+          <Route
+            path="/drug-interactions"
+            element={
+              <ProtectedRoute>
+                <DrugInteractions />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/triage"
+            element={
+              <ProtectedRoute>
+                <Triage />
+              </ProtectedRoute>
+            }
+          />
 
           <Route
             path="/dashboard"

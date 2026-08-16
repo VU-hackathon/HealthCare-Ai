@@ -831,3 +831,195 @@ def _normalize_term(term: str) -> str:
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+def check_drug_interactions(
+    medications: list[str],
+) -> dict[str, Any]:
+    cleaned = []
+    seen = set()
+
+    for medication in medications:
+        name = medication.strip()
+
+        if name and name.lower() not in seen:
+            cleaned.append(name)
+            seen.add(name.lower())
+
+    if len(cleaned) < 2:
+        return {
+            "interactions": [],
+            "overall_risk": "unknown",
+            "disclaimer": "Enter at least two medications to check for possible interactions.",
+        }
+
+    if settings.gemini_api_key:
+        result = _drug_interaction_with_gemini(cleaned)
+
+        if result:
+            return result
+
+    return _drug_interaction_fallback(cleaned)
+
+
+def _drug_interaction_with_gemini(
+    medications: list[str],
+) -> dict[str, Any] | None:
+
+    prompt = (
+        "You are a medication interaction information assistant for HealthOS.\n\n"
+        "IMPORTANT SAFETY RULES:\n"
+        "1. Do not diagnose.\n"
+        "2. Do not tell the user to start, stop, or change medication.\n"
+        "3. Identify only well-established or reasonably recognized potential "
+        "drug-drug interactions.\n"
+        "4. If information is uncertain, explicitly say so.\n"
+        "5. Do not claim that no interaction exists simply because you do not know one.\n"
+        "6. Recommend checking with a doctor or pharmacist for medication decisions.\n"
+        "7. Return JSON only.\n\n"
+        "Return exactly this structure:\n"
+        '{"interactions":['
+        '{"medication_a":"...",'
+        '"medication_b":"...",'
+        '"severity":"low|moderate|high|unknown",'
+        '"explanation":"...",'
+        '"recommendation":"..."}'
+        '],'
+        '"overall_risk":"low|moderate|high|unknown"}\n\n'
+        f"Medications:\n{json.dumps(medications)}"
+    )
+
+    content = _gemini_chat(prompt, max_tokens=700)
+
+    if not content:
+        return None
+
+    parsed = _json_from_text(content)
+
+    if not parsed:
+        return None
+
+    interactions = []
+
+    for item in parsed.get("interactions") or []:
+        if not isinstance(item, dict):
+            continue
+
+        if not item.get("medication_a") or not item.get("medication_b"):
+            continue
+
+        interactions.append(
+            {
+                "medication_a": str(item["medication_a"]),
+                "medication_b": str(item["medication_b"]),
+                "severity": str(item.get("severity") or "unknown"),
+                "explanation": str(
+                    item.get("explanation")
+                    or "Potential interaction information is unavailable."
+                ),
+                "recommendation": str(
+                    item.get("recommendation")
+                    or "Ask a doctor or pharmacist before making medication changes."
+                ),
+            }
+        )
+
+    overall_risk = str(parsed.get("overall_risk") or "unknown").lower()
+
+    if overall_risk not in {"low", "moderate", "high", "unknown"}:
+        overall_risk = "unknown"
+
+    return {
+        "interactions": interactions,
+        "overall_risk": overall_risk,
+        "disclaimer": (
+            "This checker provides general medication-interaction information "
+            "and is not a substitute for a doctor or pharmacist."
+        ),
+    }
+
+
+def _drug_interaction_fallback(
+    medications: list[str],
+) -> dict[str, Any]:
+
+    known_interactions = {
+        frozenset({"warfarin", "aspirin"}): {
+            "severity": "high",
+            "explanation": (
+                "These medicines can increase the risk of bleeding when used together."
+            ),
+            "recommendation": (
+                "Discuss this combination with a doctor or pharmacist."
+            ),
+        },
+        frozenset({"warfarin", "ibuprofen"}): {
+            "severity": "high",
+            "explanation": (
+                "Ibuprofen may increase bleeding risk when combined with warfarin."
+            ),
+            "recommendation": (
+                "Ask a doctor or pharmacist before using these together."
+            ),
+        },
+        frozenset({"sildenafil", "nitroglycerin"}): {
+            "severity": "high",
+            "explanation": (
+                "These medicines can cause a dangerous drop in blood pressure when "
+                "used together."
+            ),
+            "recommendation": (
+                "Seek professional medical advice before combining these medicines."
+            ),
+        },
+        frozenset({"lisinopril", "potassium"}): {
+            "severity": "moderate",
+            "explanation": (
+                "Lisinopril can increase potassium levels, and additional potassium "
+                "may increase the risk of excessively high potassium."
+            ),
+            "recommendation": (
+                "Discuss potassium supplements or potassium-containing products "
+                "with a healthcare professional."
+            ),
+        },
+    }
+
+    interactions = []
+
+    for i in range(len(medications)):
+        for j in range(i + 1, len(medications)):
+            a = medications[i].lower()
+            b = medications[j].lower()
+
+            match = known_interactions.get(frozenset({a, b}))
+
+            if match:
+                interactions.append(
+                    {
+                        "medication_a": medications[i],
+                        "medication_b": medications[j],
+                        **match,
+                    }
+                )
+
+    if interactions:
+        severities = {item["severity"] for item in interactions}
+
+        overall_risk = (
+            "high"
+            if "high" in severities
+            else "moderate"
+            if "moderate" in severities
+            else "low"
+        )
+    else:
+        overall_risk = "unknown"
+
+    return {
+        "interactions": interactions,
+        "overall_risk": overall_risk,
+        "disclaimer": (
+            "No interaction in the built-in fallback rules does not mean the "
+            "medications are definitely safe together. Consult a doctor or pharmacist "
+            "for a complete interaction check."
+        ),
+    }

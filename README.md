@@ -1,107 +1,219 @@
-# HealthOS
+# HealthOS 🏥
 
-HealthOS is an AI-powered healthcare web application focused on **Medical Report Analysis**. Users can upload medical reports in PDF or image format, extract important health parameters, compare them against reference ranges, and receive easy-to-understand explanations of their results.
+**HealthOS** is an AI-powered personal health consultant web application designed to help users understand their medical reports, monitor important health indicators, identify potential health risks, and interact with an AI health assistant.
 
-The system combines **rule-based medical reference logic with Google Gemini AI** to provide reliable structured analysis while still being able to explain unfamiliar or complex medical information.
+The system combines **rule-based medical reference analysis** with **Google Gemini AI** to provide understandable explanations while keeping the application useful even when an AI service is unavailable.
 
-> **Disclaimer:** HealthOS is an educational and informational tool. It is not a replacement for a qualified medical professional, diagnosis, or emergency medical care.
+> **⚠️ Medical Disclaimer:** HealthOS is an educational and decision-support application. It is **not a replacement for a qualified doctor, diagnosis, or professional medical advice.** Users should consult healthcare professionals for medical decisions.
 
-## Features
+---
 
-### Medical Report Analyzer
+## 🚀 Live Deployment
 
-* Upload medical reports as **PDFs or images**
-* Extract text from digital and scanned reports
-* OCR support for image-based/scanned documents
-* Identify important medical parameters such as:
+### Frontend
 
-  * Hemoglobin
-  * Blood glucose
-  * Cholesterol
-  * Blood pressure
-  * And other laboratory values
-* Compare extracted values with appropriate reference ranges
-* Classify values as:
+**Vercel**
 
-  * Normal
-  * Low
-  * High
-  * Urgent
-* Provide plain-language explanations of abnormal results
-* Highlight potentially important findings
+The React frontend is deployed on Vercel.
 
-### AI Health Assistant
+### Backend
 
-* Chat with an AI health assistant
-* Ask questions about uploaded medical reports
-* Get explanations of medical terms and test results
-* Use the user's available health context when generating responses
-* Ask general health-related questions
+**Render**
 
-### Health Dashboard
+`https://healthos-5ore.onrender.com`
 
-* View analyzed health information in one place
-* Display important findings from recent reports
-* Provide a simplified overview of the user's health data
-* Generate AI-assisted insights from available results
+API base path:
 
-### User Profile
+`https://healthos-5ore.onrender.com/api`
 
-Users can maintain relevant health information such as:
+### Database
+
+**Neon PostgreSQL**
+
+The production backend uses PostgreSQL hosted through Neon.
+
+---
+
+# ✨ Features
+
+## 🔐 Authentication
+
+* User registration
+* User login
+* JWT-based authentication
+* Protected API endpoints
+* Logout
+* Persistent user data
+* Authentication state maintained across refreshes
+
+---
+
+## 👤 User Profile
+
+Users can maintain health-related information such as:
 
 * Age
 * Sex
 * Height
 * Weight
-* Medical conditions
+* Existing health conditions
 * Medications
-* Previous report information
 
-## AI Architecture
+This information can be used as context for health analysis and AI conversations.
 
-HealthOS uses a **hybrid analysis approach**.
+---
 
-### 1. Rule-Based Medical Reference System
+## 📄 Medical Report Analyzer
 
-Known medical parameters are processed using structured reference information.
+Users can upload medical reports and receive an analysis.
 
-For example:
+Supported report workflow includes:
+
+* PDF report upload
+* Image-based report processing
+* PDF text extraction
+* OCR fallback for image/scanned reports
+* Extraction of relevant medical values
+* Reference-range comparison
+* Identification of abnormal values
+* Health insights and warnings
+* AI-generated explanations
+
+The application attempts to make medical reports easier for users to understand.
+
+---
+
+## 📊 Health Dashboard
+
+The dashboard provides a centralized overview of the user's health information.
+
+It includes:
+
+* Health score
+* Health insights
+* Report information
+* Abnormal findings
+* Risk-related information
+* Recent health activity
+
+The dashboard retrieves information from the backend and database rather than relying only on frontend state.
+
+---
+
+## 🤖 AI Health Assistant
+
+HealthOS includes an AI-powered chat assistant.
+
+The assistant can use relevant user health context to provide conversational explanations about:
+
+* Medical reports
+* Health indicators
+* General health questions
+* Previously analyzed information
+
+The application integrates **Google Gemini** for AI-powered responses.
+
+The AI layer is designed so that known/reference-based cases can be handled by application logic while Gemini can provide explanations and handle cases that require more flexible reasoning.
+
+---
+
+## 🚨 Health Risk Prediction
+
+HealthOS includes a prediction endpoint that evaluates available health information and returns information such as:
+
+* Risk level
+* Risk score
+* Warnings
+* Explanatory message
+
+The prediction system can use known medical reference rules and available health information to identify potentially concerning values.
+
+---
+
+## 💊 Drug Interaction Checker
+
+HealthOS also includes a drug-interaction checking feature.
+
+Users can provide medications and receive information about potential interactions.
+
+This feature is intended as an informational safety layer and should not replace a doctor's or pharmacist's professional evaluation.
+
+---
+
+# 🧠 AI Architecture
+
+HealthOS uses a **hybrid AI approach**.
+
+Instead of sending every piece of data directly to an AI model, the application combines deterministic application logic with generative AI.
 
 ```text
-Parameter: Hemoglobin
-Value: 10.2 g/dL
-Reference range: stored reference data
-Result: Low
+Medical/User Data
+       │
+       ▼
+┌─────────────────────┐
+│ Rule-Based Analysis │
+│ Reference Checking  │
+└──────────┬──────────┘
+           │
+           ├──────────────► Known / Reference Case
+           │                       │
+           │                       ▼
+           │                 Structured Result
+           │
+           ▼
+     Unknown / Complex Case
+           │
+           ▼
+     Google Gemini AI
+           │
+           ▼
+    Explanation / Chat
 ```
 
-This provides deterministic classification instead of asking an AI model to make every numerical decision.
+### Why a hybrid approach?
 
-### 2. Gemini AI
+A rule-based layer is useful for values that have known reference ranges because the application can consistently determine whether a value is outside the configured range.
 
-Google Gemini is used for tasks where natural-language reasoning and explanation are useful, including:
+Gemini is then used where natural-language explanation or more flexible reasoning is useful.
 
-* Explaining medical results
-* Generating understandable health insights
-* Answering questions about reports
-* Handling medical information that is not covered by the predefined reference data
+This approach also provides a fallback when the AI API is unavailable.
 
-This allows HealthOS to combine **structured data processing with AI reasoning**.
+---
 
-## Technology Stack
+# 🏗️ System Architecture
 
-### Backend
+```text
+                    ┌──────────────────┐
+                    │      User        │
+                    └────────┬─────────┘
+                             │
+                             ▼
+                    ┌──────────────────┐
+                    │ React + Vite     │
+                    │ Frontend         │
+                    │ Vercel           │
+                    └────────┬─────────┘
+                             │ HTTPS / REST API
+                             ▼
+                    ┌──────────────────┐
+                    │ FastAPI Backend  │
+                    │ Render           │
+                    └────────┬─────────┘
+                             │
+             ┌───────────────┼────────────────┐
+             │               │                │
+             ▼               ▼                ▼
+      ┌────────────┐  ┌──────────────┐  ┌─────────────┐
+      │ PostgreSQL │  │ Gemini AI    │  │ File/OCR    │
+      │ Neon       │  │ Google       │  │ Processing  │
+      └────────────┘  └──────────────┘  └─────────────┘
+```
 
-* FastAPI
-* Python
-* SQLAlchemy
-* PostgreSQL
-* JWT authentication
-* Google Gemini API
-* Pypdf
-* pdf2image
-* Pytesseract / OCR
+---
 
-### Frontend
+# 🛠️ Technology Stack
+
+## Frontend
 
 * React 19
 * Vite
@@ -109,234 +221,568 @@ This allows HealthOS to combine **structured data processing with AI reasoning**
 * Tailwind CSS
 * Lucide React
 
-### Database
+## Backend
+
+* Python
+* FastAPI
+* SQLAlchemy
+* Pydantic / Pydantic Settings
+* Uvicorn
+* JWT authentication
+* Python-JOSE
+* bcrypt
+* python-multipart
+
+## Medical Report Processing
+
+* PyPDF
+* PDF2Image
+* Pillow
+* Tesseract OCR
+* PyTesseract
+
+## AI
+
+* Google Gemini
+* Google GenAI Python SDK
+
+## Database
 
 * PostgreSQL
-* Neon PostgreSQL for the deployed environment
+* Neon PostgreSQL
+* SQLAlchemy ORM
 
-### Deployment
+## Deployment
 
-* **Frontend:** Vercel
-* **Backend:** Render
-* **Database:** Neon PostgreSQL
+* Vercel — Frontend
+* Render — Backend
+* Neon — PostgreSQL Database
 
-## Project Structure
+---
+
+# 📁 Project Structure
 
 ```text
-HealthOS/
+Healthos-main/
 │
 ├── backend/
 │   ├── app/
-│   │   ├── main.py
+│   │   ├── routers/
+│   │   │   ├── auth.py
+│   │   │   ├── users.py
+│   │   │   ├── reports.py
+│   │   │   ├── chat.py
+│   │   │   ├── dashboard.py
+│   │   │   ├── triage.py
+│   │   │   ├── drug_interactions.py
+│   │   │   └── prediction.py
+│   │   │
+│   │   ├── ai_tools.py
+│   │   ├── auth.py
 │   │   ├── config.py
 │   │   ├── database.py
 │   │   ├── models.py
 │   │   ├── schemas.py
-│   │   ├── auth.py
-│   │   ├── ai_tools.py
-│   │   └── routers/
-│   │       ├── auth.py
-│   │       ├── users.py
-│   │       ├── reports.py
-│   │       ├── chat.py
-│   │       └── dashboard.py
+│   │   └── main.py
 │   │
-│   ├── uploads/
-│   ├── pyproject.toml
-│   └── .env
+│   ├── requirements.txt
+│   ├── .env
+│   └── ...
 │
-└── frontend/
-    ├── src/
-    │   ├── pages/
-    │   ├── components/
-    │   ├── context/
-    │   └── api/
-    ├── package.json
-    └── .env
+├── frontend/
+│   ├── src/
+│   │   ├── pages/
+│   │   ├── components/
+│   │   ├── services/
+│   │   └── ...
+│   │
+│   ├── package.json
+│   ├── vite.config.*
+│   └── ...
+│
+├── README.md
+└── ...
 ```
 
-## Environment Variables
+> File names can vary slightly depending on the final project state. The structure above represents the main architectural organization.
 
-### Backend
+---
 
-Create a `.env` file inside the `backend` directory:
+# 🔌 Backend API
+
+The backend is organized using FastAPI routers.
+
+Major API areas include:
+
+| Module                   | Purpose                            |
+| ------------------------ | ---------------------------------- |
+| `/api/auth`              | Registration and authentication    |
+| `/api/users`             | User/profile information           |
+| `/api/reports`           | Medical report upload and analysis |
+| `/api/dashboard`         | Dashboard health information       |
+| `/api/chat`              | AI health assistant                |
+| `/api/triage`            | Health/emergency triage            |
+| `/api/drug-interactions` | Medication interaction checking    |
+| `/api/prediction`        | Health risk prediction             |
+
+FastAPI also provides interactive API documentation during development:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+---
+
+# 🔑 Environment Variables
+
+Sensitive credentials should **never be committed to GitHub**.
+
+Create a `.env` file inside the backend directory.
+
+Example:
 
 ```env
-DATABASE_URL=your-postgresql-connection-string
-SECRET_KEY=your-secret-key
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=1440
+DATABASE_URL=your_neon_postgresql_connection_string
 
-GEMINI_API_KEY=your-gemini-api-key
-GEMINI_MODEL=your-gemini-model
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=your_gemini_model
+
+FIREWORKS_API_KEY=your_fireworks_api_key
+
+SECRET_KEY=your_jwt_secret_key
 ```
 
-### Frontend
+Only include the variables actually required by the final configuration.
 
-Create a `.env` file inside the `frontend` directory:
+### Important
 
-```env
-VITE_API_URL=your-backend-api-url/api
+Add `.env` to `.gitignore`:
+
+```gitignore
+.env
+*.db
+__pycache__/
+.venv/
 ```
 
-For local development, this can be:
+Never put real API keys, database passwords, JWT secrets, or other credentials inside `README.md`.
 
-```env
-VITE_API_URL=http://localhost:8000/api
+---
+
+# 💻 Local Development
+
+## 1. Clone the repository
+
+```bash
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd Healthos-main
 ```
 
-## Local Development
+---
 
-### Backend
+# ⚙️ Backend Setup
+
+Move into the backend:
 
 ```bash
 cd backend
-
-pip install .
 ```
 
-Run the FastAPI server:
+Create a virtual environment:
 
-```bash
+### Windows
+
+```powershell
+python -m venv .venv
+```
+
+Activate it:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Run the backend:
+
+```powershell
 uvicorn app.main:app --reload
 ```
 
-The API will be available at:
+The backend will normally be available at:
 
 ```text
-http://localhost:8000
+http://127.0.0.1:8000
 ```
 
-FastAPI documentation:
+API documentation:
 
 ```text
-http://localhost:8000/docs
+http://127.0.0.1:8000/docs
 ```
 
-### Frontend
+---
+
+# 🎨 Frontend Setup
+
+Open another terminal and move to:
 
 ```bash
 cd frontend
+```
+
+Install dependencies:
+
+```bash
 npm install
+```
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
-The frontend will normally be available at:
+The Vite development server will provide the local frontend URL, normally:
 
 ```text
 http://localhost:5173
 ```
 
-## Production Deployment
+---
 
-### Frontend — Vercel
+# 🔗 Frontend API Configuration
 
-The React/Vite frontend is deployed using Vercel.
+The frontend uses an environment variable for the backend API URL.
 
-The frontend requires:
-
-```env
-VITE_API_URL=your-production-backend-url/api
-```
-
-### Backend — Render
-
-The FastAPI backend is deployed using Render.
-
-Build command:
-
-```bash
-pip install .
-```
-
-Start command:
-
-```bash
-uvicorn app.main:app --host 0.0.0.0 --port $PORT
-```
-
-The backend requires the following environment variables:
+Example:
 
 ```env
-DATABASE_URL
-SECRET_KEY
-ALGORITHM
-ACCESS_TOKEN_EXPIRE_MINUTES
-GEMINI_API_KEY
-GEMINI_MODEL
+VITE_API_URL=http://127.0.0.1:8000/api
 ```
 
-### Database — Neon
+For production, configure it with the deployed Render backend:
 
-HealthOS uses PostgreSQL for persistent storage. The production database is hosted using Neon.
+```env
+VITE_API_URL=https://healthos-5ore.onrender.com/api
+```
 
-## How HealthOS Works
+---
+
+# 🗄️ Database
+
+HealthOS uses **PostgreSQL** for production data storage.
+
+The deployed version uses **Neon PostgreSQL**.
+
+SQLAlchemy provides the database abstraction layer between the FastAPI application and PostgreSQL.
+
+The database stores application data such as:
+
+* User accounts
+* User profiles
+* Medical reports
+* Health analysis information
+* Dashboard-related information
+* Chat-related information where applicable
+
+---
+
+# 🔐 Authentication Flow
+
+HealthOS uses JWT-based authentication.
 
 ```text
 User
  │
- ▼
-Upload Medical Report
+ ├── Register
+ │      │
+ │      ▼
+ │   Backend
+ │      │
+ │      ▼
+ │   Database
  │
- ▼
-PDF/Image Processing
- │
- ▼
-Text Extraction / OCR
- │
- ▼
-Medical Parameter Extraction
- │
- ▼
-Reference-Range Analysis
- │
- ├── Known Parameter ──► Rule-Based Classification
- │
- └── Complex/Unknown Information
-              │
-              ▼
-         Gemini AI
-              │
-              ▼
-       Explanation / Insight
-              │
-              ▼
-        Health Dashboard
-              │
-              ▼
-        AI Health Assistant
+ └── Login
+        │
+        ▼
+     Backend
+        │
+        ▼
+    JWT Token
+        │
+        ▼
+     Frontend
+        │
+        ▼
+ Protected API Requests
 ```
 
-## Security
+Protected requests send the token through the `Authorization` header:
 
-* Passwords are securely hashed
-* JWT-based authentication is used for protected API routes
-* Database credentials and API keys are stored in environment variables
-* Sensitive environment files are not committed to the repository
+```text
+Authorization: Bearer <access_token>
+```
 
-## Future Improvements
+The backend validates the token before allowing access to protected resources.
 
-Potential future improvements include:
+---
 
-* AI Emergency Triage
-* Drug Interaction Checking
-* Medical Image Analysis
-* More comprehensive medical reference datasets
+# 📄 Medical Report Processing Flow
+
+```text
+Upload PDF/Image
+       │
+       ▼
+Backend
+       │
+       ├── PDF text extraction
+       │
+       └── OCR for scanned/image reports
+       │
+       ▼
+Extracted Medical Data
+       │
+       ▼
+Reference/Rule Analysis
+       │
+       ├── Normal values
+       ├── High values
+       └── Low values
+       │
+       ▼
+AI Explanation
+       │
+       ▼
+Health Insights
+       │
+       ▼
+Dashboard
+```
+
+---
+
+# 🧪 Testing Performed
+
+The deployed application was tested across the main user workflow.
+
+The tested functionality includes:
+
+* User signup
+* User login
+* Logout
+* Dashboard access
+* Profile update
+* Medical report upload
+* Medical report viewing
+* Report analysis
+* AI chat
+* Page refresh persistence
+* Data persistence after logout/login
+* Frontend-to-backend communication
+* Vercel-to-Render API communication
+* CORS configuration
+
+The production deployment successfully connected:
+
+```text
+Vercel → Render → Neon PostgreSQL
+```
+
+---
+
+# 🌐 Deployment Architecture
+
+HealthOS uses a separated frontend/backend deployment model.
+
+```text
+                    Internet
+                       │
+             ┌─────────┴─────────┐
+             │                   │
+             ▼                   ▼
+        Vercel               Render
+       Frontend              Backend
+       React/Vite             FastAPI
+             │                   │
+             │      API          │
+             └──────────────────►│
+                                 │
+                                 ▼
+                          Neon PostgreSQL
+```
+
+### Vercel
+
+Hosts the React frontend.
+
+### Render
+
+Hosts the FastAPI backend.
+
+### Neon
+
+Hosts the PostgreSQL production database.
+
+### CORS
+
+The backend is configured to allow communication between the frontend deployment and the backend API while also supporting local development.
+
+---
+
+# 🛡️ Security Considerations
+
+The project includes several basic security mechanisms:
+
+* JWT authentication
+* Password hashing
+* Protected API routes
+* Environment variables for secrets
+* CORS configuration
+* Server-side authentication checks
+* Database-backed user accounts
+
+### Important Security Rule
+
+Do not commit:
+
+```text
+.env
+API keys
+Database passwords
+JWT secrets
+Private credentials
+```
+
+If a database password or API key has accidentally been exposed, **rotate/revoke it** before publishing the repository.
+
+---
+
+# ⚡ Running the Complete Project
+
+Start the backend first:
+
+```powershell
+cd backend
+.venv\Scripts\Activate.ps1
+uvicorn app.main:app --reload
+```
+
+Then start the frontend:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open the frontend in your browser and use the application normally.
+
+---
+
+# 🧩 Main Project Workflow
+
+A typical HealthOS user journey is:
+
+```text
+1. Create Account
+       ↓
+2. Login
+       ↓
+3. Complete Profile
+       ↓
+4. Upload Medical Report
+       ↓
+5. Extract Report Data
+       ↓
+6. Analyze Health Values
+       ↓
+7. Generate Health Insights
+       ↓
+8. View Dashboard
+       ↓
+9. Ask AI Health Assistant
+       ↓
+10. Check Risk / Drug Interactions
+```
+
+---
+
+# 🎯 Hackathon Problem
+
+Understanding medical reports can be difficult for people without medical knowledge.
+
+HealthOS aims to provide a single platform where users can:
+
+* Store their health information
+* Upload medical reports
+* Understand abnormal results
+* Monitor health-related indicators
+* Receive AI-assisted explanations
+* Check potential medication interactions
+* Get preliminary risk information
+
+The goal is to make health information more understandable and accessible while clearly keeping professional medical care as the final authority.
+
+---
+
+# 💡 Key Innovation
+
+The main idea behind HealthOS is the combination of:
+
+**Structured medical reference logic + AI-powered natural-language assistance**
+
+Rather than treating the AI model as the only source of truth, the system can first process known medical information using application logic and then use generative AI to explain information in a more understandable way.
+
+This creates a more structured workflow than a simple general-purpose chatbot.
+
+---
+
+# 🔮 Future Improvements
+
+Possible future improvements include:
+
+* More comprehensive medical reference ranges
+* More robust medical report extraction
+* Better OCR accuracy
 * Improved multilingual support
-* Long-term health trend analysis
-* Integration with wearable health devices
-* More advanced personalized health recommendations
+* More advanced health trend visualization
+* Integration with wearable devices
+* Doctor/healthcare-provider collaboration
+* More comprehensive drug interaction databases
+* Improved emergency triage
+* Stronger privacy and security controls
+* Automated health-history trend analysis
 
-## Hackathon Track
+---
 
-**Track 2 — Healthcare AI**
+# 👥 Team
 
-### Primary Problem
+**Project:** HealthOS
 
-**Medical Report Analyzer**
+**Category:** Healthcare AI / Health Technology
 
-HealthOS aims to make medical reports easier to understand by combining structured medical reference data, automated report processing, and generative AI explanations.
+Built as a hackathon project.
 
-## Team
+---
 
-Built as a hackathon project focused on applying AI to practical healthcare problems.
+# 📜 License
+
+This project is intended for educational and hackathon purposes.
+
+Add an appropriate open-source license here if the project is going to be publicly distributed.
+
+---
+
+# ⚠️ Medical Disclaimer
+
+HealthOS provides informational and AI-assisted health analysis only.
+
+It does not provide a medical diagnosis and should not be used as a substitute for a qualified healthcare professional.
+
+For serious, urgent, or emergency medical concerns, users should seek appropriate professional medical care immediately.

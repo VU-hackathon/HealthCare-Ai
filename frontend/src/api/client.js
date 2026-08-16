@@ -69,6 +69,7 @@ export class ApiError extends Error {
 }
 
 export const api = {
+  
   signup: (payload) => request("/auth/signup", { method: "POST", body: payload }),
   login: (payload) => request("/auth/login", { method: "POST", body: payload }),
   me: () => request("/auth/me"),
@@ -94,7 +95,19 @@ export const api = {
   },
 
   getDashboard: () => request("/dashboard"),
+  getPrediction: () => request("/prediction"),
 
   sendChat: (message, reportId) =>
     request("/chat", { method: "POST", body: { message, report_id: reportId ?? null } }),
+  analyzeTriage: (payload) =>
+  request("/triage/analyze", {
+    method: "POST",
+    body: payload,
+  }),
+    checkDrugInteractions: (medications) =>
+    request("/drug-interactions/check", {
+      method: "POST",
+      body: { medications },
+    }),
+    
 };

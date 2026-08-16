@@ -130,3 +130,19 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     reply: str
+class DrugInteractionRequest(BaseModel):
+    medications: list[str] = Field(min_length=2, max_length=10)
+
+
+class DrugInteraction(BaseModel):
+    medication_a: str
+    medication_b: str
+    severity: str
+    explanation: str
+    recommendation: str
+
+
+class DrugInteractionResponse(BaseModel):
+    interactions: list[DrugInteraction]
+    overall_risk: str
+    disclaimer: str

@@ -7,6 +7,7 @@ const links = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/reports", label: "Reports" },
   { to: "/chat", label: "Chat" },
+  { to: "/triage", label: "Triage" },
 ];
 
 export default function NavBar() {

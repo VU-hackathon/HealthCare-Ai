@@ -24,18 +24,20 @@ function greeting() {
 export default function Dashboard() {
   const { user } = useAuth();
   const [dashboard, setDashboard] = useState(null);
+  const [prediction, setPrediction] = useState(null);
   const [reports, setReports] = useState([]);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-
   useEffect(() => {
     async function load() {
-      const [dashRes, reportsRes, profileRes] = await Promise.allSettled([
+      const [dashRes, predictionRes, reportsRes, profileRes] = await Promise.allSettled([
         api.getDashboard(),
+        api.getPrediction(),
         api.listReports(),
         api.getProfile(),
       ]);
       if (dashRes.status === "fulfilled") setDashboard(dashRes.value);
+      if (predictionRes.status === "fulfilled") setPrediction(predictionRes.value);
       if (reportsRes.status === "fulfilled") setReports(reportsRes.value);
       if (profileRes.status === "fulfilled") setProfile(profileRes.value);
       setLoading(false);
@@ -63,6 +65,10 @@ export default function Dashboard() {
   const band = scoreBand(dashboard?.health_score ?? 0, hasData);
   const upcomingMeds = profile?.medications || [];
 
+  const riskLevel = prediction?.risk_level;
+  const riskScore = prediction?.risk_score;
+  const warnings = prediction?.warnings || [];
+
   return (
     <PageShell>
       <div className="mb-6">
@@ -78,13 +84,23 @@ export default function Dashboard() {
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-2">
             <div>
               <p className="text-xs uppercase tracking-wide text-text-muted font-medium mb-2">
-                Health score
+                Medical Risk Assessment
               </p>
-              <div className="flex items-baseline gap-2">
-                <span className="font-mono text-6xl font-medium tabular-nums">
-                  {hasData ? dashboard.health_score : "—"}
-                </span>
-                <span className="text-text-faint text-lg">/100</span>
+
+              <div className="flex flex-wrap items-baseline gap-4">
+                <div>
+                  <span className="font-mono text-4xl font-medium uppercase">
+                    {riskLevel || "—"}
+                  </span>
+                  <p className="text-sm text-text-muted mt-1">Risk Level</p>
+                </div>
+
+                <div>
+                  <span className="font-mono text-4xl font-medium">
+                    {riskScore ?? "—"}
+                  </span>
+                  <p className="text-sm text-text-muted mt-1">Risk Score</p>
+                </div>
               </div>
             </div>
             <div className="flex gap-2">
@@ -98,27 +114,37 @@ export default function Dashboard() {
               </Link>
             </div>
           </div>
-          <PulseLine band={band} />
+        
         </div>
 
         <div className="border-t border-border">
-          {hasData ? (
-            <ul className="divide-y divide-border">
-              {insights.map((insight, i) => {
-                const Icon = iconForInsight(insight.icon);
-                return (
-                  <li key={i} className="flex items-start gap-3 px-6 sm:px-8 py-4">
-                    <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${toneForInsight(insight.icon)}`} />
-                    <p className="text-sm text-text">{insight.text}</p>
-                  </li>
-                );
-              })}
-            </ul>
+          {prediction ? (
+            <div className="px-6 sm:px-8 py-5">
+              {warnings.length > 0 ? (
+                <ul className="space-y-3">
+                  {warnings.map((warning, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                      <span className="text-red-500 mt-0.5">!</span>
+                      <p className="text-sm text-text">{warning}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-text-muted">
+                  No abnormal findings were detected.
+                </p>
+              )}
+
+              <p className="text-xs text-text-muted mt-5">
+                This is a preliminary health-risk assessment and is not a medical diagnosis.
+              </p>
+            </div>
           ) : (
             <div className="px-6 sm:px-8 py-10 text-center">
               <p className="text-text-muted text-sm mb-4">
-                Upload your first report to see your health score and insights.
+                Upload your first report to see your medical risk assessment.
               </p>
+
               <Link
                 to="/upload"
                 className="inline-flex items-center gap-2 text-sm text-accent hover:underline"
